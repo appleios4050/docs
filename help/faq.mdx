@@ -1,0 +1,101 @@
+---
+title: "SmartVision Frequently Asked Questions"
+sidebarTitle: "FAQ"
+description: "Answers to the most common questions about SmartVision, including API usage, billing, supported formats, rate limits, and model accuracy."
+---
+
+Whether you are just getting started or fine-tuning a production integration, this page addresses the questions our customers ask most often. If you cannot find the answer you need here, reach out to the support team at [support@smartvision.ai](mailto:support@smartvision.ai) or post in the [community forum](https://community.smartvision.ai).
+
+## General
+
+<Accordion title="What image formats does SmartVision support?">
+  SmartVision accepts the following image formats:
+
+  | Format | Notes |
+  |---|---|
+  | JPEG / JPG | All standard JPEG profiles |
+  | PNG | Including transparent backgrounds |
+  | WebP | Lossy and lossless |
+  | GIF | First frame only; animated GIFs are not analysed frame-by-frame |
+  | BMP | Uncompressed and RLE-compressed |
+
+  The maximum file size for images is **20 MB**. Files larger than this are rejected with a `400 Bad Request` response. If you regularly work with large images, consider resizing them to the minimum resolution your use case requires before uploading.
+</Accordion>
+
+<Accordion title="What video formats are supported?">
+  SmartVision supports the following video formats:
+
+  | Format | Extension |
+  |---|---|
+  | MPEG-4 | `.mp4` |
+  | QuickTime | `.mov` |
+  | AVI | `.avi` |
+
+  The maximum video file size is **2 GB** and the maximum duration is **60 minutes**. Videos exceeding either limit are rejected at upload time. For longer recordings, split the video into segments before submitting.
+</Accordion>
+
+<Accordion title="How are API rate limits enforced?">
+  By default, each API key is limited to **100 requests per minute**. SmartVision tracks the rolling 60-second window for every key independently.
+
+  When you exceed the limit, the API returns a `429 Too Many Requests` response. The response includes a `Retry-After` header indicating how many seconds to wait before retrying. Implement exponential backoff in your client to handle bursts gracefully — see the [Troubleshooting guide](/help/troubleshooting#rate-limiting-429) for ready-to-use code samples.
+</Accordion>
+
+<Accordion title="How do I increase my rate limit?">
+  You can increase your rate limit in two ways:
+
+  1. **Upgrade your plan** — higher-tier plans come with increased default rate limits. Compare plans at **Dashboard → Billing → Plans**.
+  2. **Contact support** — if your use case requires a limit above what standard plans offer, email [support@smartvision.ai](mailto:support@smartvision.ai) with a description of your traffic patterns. The team can provision a custom limit for your account.
+</Accordion>
+
+## Data & privacy
+
+<Accordion title="Is my data stored after analysis?">
+  Yes. By default, SmartVision retains analysis results — including the original file and the structured output — for **30 days** after the job completes. After that, both are permanently deleted.
+
+  You can adjust the retention period for each environment in **Dashboard → Settings → Data Retention**. Available options range from 1 day to 365 days depending on your plan. You can also delete individual results at any time via the API or the Dashboard.
+</Accordion>
+
+<Accordion title="How do I delete my data?">
+  To delete a single result, send a `DELETE` request to the results endpoint:
+
+  ```bash
+  curl -X DELETE https://api.smartvision.ai/v1/results/{id} \
+    -H "Authorization: Bearer sv_live_your_key"
+  ```
+
+  To delete results in bulk, go to **Dashboard → Results**, filter the results you want to remove, select them using the checkboxes, and click **Delete selected**. Deleted results cannot be recovered.
+</Accordion>
+
+<Accordion title="Can I use SmartVision for real-time video streams?">
+  SmartVision does not currently support live stream ingestion directly. For near-real-time analysis, the recommended approach is **frame sampling** — capture individual frames from your stream at your desired interval and submit them as image analysis jobs.
+
+  If your application requires true streaming support with sub-second latency, contact [support@smartvision.ai](mailto:support@smartvision.ai) to discuss enterprise streaming options currently in private beta.
+</Accordion>
+
+## Models & accuracy
+
+<Accordion title="How accurate are the SmartVision models?">
+  The `general-v2` model achieves **greater than 95% accuracy** on standard visual recognition benchmarks. Accuracy on your specific content will vary based on factors such as image quality, lighting conditions, occlusion, and how closely your subject matter resembles the training distribution.
+
+  To get a reliable accuracy estimate for your use case, run a batch of representative samples through the API and compare the results against your ground-truth labels. Contact the team if you need a fine-tuned model for a specialised domain.
+</Accordion>
+
+## Billing & plans
+
+<Accordion title="Does SmartVision offer a free tier?">
+  Yes. The **Free plan** includes **500 analysis jobs per month** at no cost. Free-plan jobs use the `general-v2` model, and results are retained for 7 days.
+
+  Test-environment requests (using `sv_test_` keys) are always free and do not count against your monthly quota on any plan. Upgrade to a paid plan at **Dashboard → Billing** to access higher quotas, longer data retention, and additional models.
+</Accordion>
+
+## Support
+
+<Accordion title="Where can I get help?">
+  SmartVision offers several support channels:
+
+  - **Email support** — send questions or bug reports to [support@smartvision.ai](mailto:support@smartvision.ai). Include your account ID and any relevant result IDs to speed up the response.
+  - **Community forum** — visit [community.smartvision.ai](https://community.smartvision.ai) to ask questions, share integrations, and browse answers from other developers.
+  - **Status page** — check [status.smartvision.ai](https://status.smartvision.ai) for live information on API availability and any ongoing incidents.
+
+  Paid plans include priority support with guaranteed response time SLAs. See **Dashboard → Billing → Plans** for details.
+</Accordion>

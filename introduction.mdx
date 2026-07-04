@@ -1,0 +1,51 @@
+---
+title: "SmartVision: AI Visual Intelligence for Every Team"
+sidebarTitle: "Introduction"
+description: "SmartVision is a visual intelligence platform that uses AI to analyze images and video. Discover its key capabilities and how it fits your workflow."
+---
+
+SmartVision is a SaaS platform that brings production-ready AI to anyone who needs to understand visual data at scale. Whether you're an engineer building an automated inspection system, a data scientist enriching a media dataset, or a product team adding smart search to a photo library, SmartVision provides the models, infrastructure, and API to do it without managing ML pipelines yourself.
+
+## What SmartVision does
+
+At its core, SmartVision operates on a simple loop: you **analyze**, you **retrieve results**, and you **act** on them.
+
+You send an image or video clip to the `/v1/analyze` endpoint. SmartVision routes the media through one or more AI models — detecting objects, reading text, classifying scenes, or running your own custom model — and stores the structured output. You then retrieve results synchronously in the API response, poll `/v1/results/{id}` for longer jobs, or receive a webhook notification the moment processing finishes. Those structured results slot directly into your database, dashboard, or downstream automation.
+
+<CardGroup cols={2}>
+  <Card title="Image Analysis" icon="image">
+    Detect objects, classify scenes, extract text, and identify faces or landmarks in any image using state-of-the-art vision models.
+  </Card>
+  <Card title="Video Analysis" icon="film">
+    Process video frame-by-frame or across temporal windows to track objects, detect events, and generate timestamped annotations.
+  </Card>
+  <Card title="Custom Models" icon="brain">
+    Bring your own fine-tuned models or train new ones inside SmartVision to recognize domain-specific objects, defects, or categories.
+  </Card>
+  <Card title="Webhooks" icon="webhook">
+    Register a webhook endpoint to receive real-time push notifications as soon as analysis results are ready — no polling required.
+  </Card>
+</CardGroup>
+
+## How it works
+
+SmartVision's architecture is intentionally straightforward so you can integrate quickly and scale without friction.
+
+<Steps>
+  <Step title="Send your media">
+    Post an image URL or video URL to the SmartVision REST API. Include the model you want to use and the feature set you need — objects, labels, text, or a custom model identifier.
+  </Step>
+  <Step title="AI processes your content">
+    SmartVision ingests your media, runs it through the selected AI model on managed infrastructure, and produces structured annotations. Processing time scales with media size and model complexity, typically completing in seconds.
+  </Step>
+  <Step title="Receive structured results">
+    Retrieve the JSON response directly, poll the results endpoint, or wait for a webhook push. Results include confidence scores, bounding boxes, transcriptions, and any other features you requested.
+  </Step>
+</Steps>
+
+## Next steps
+
+Ready to see SmartVision in action? Start with the quickstart guide to send your first request in under five minutes, then dive into the API reference to explore every endpoint.
+
+- [Quickstart — send your first request in 5 minutes](/quickstart)
+- [API Reference — explore every endpoint](/api-reference/overview)

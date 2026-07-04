@@ -1,0 +1,70 @@
+---
+title: "SmartVision REST API Reference Overview"
+sidebarTitle: "Overview"
+description: "The SmartVision REST API lets you submit images and video for AI analysis, manage projects, and configure webhooks. Base URL, versioning, and rate limits explained."
+---
+
+The SmartVision REST API gives you programmatic access to the full SmartVision platform. You can submit images and video for AI-powered analysis, manage projects that organize your work, query available models, and register webhooks to receive results asynchronously — all over standard HTTPS using JSON request and response bodies.
+
+## Base URL
+
+<Note>
+  All API requests must be made to the following base URL:
+
+  ```text
+  https://api.smartvision.ai/v1
+  ```
+
+  Include this prefix before every endpoint path shown in this reference.
+</Note>
+
+## Versioning
+
+The current API version is **v1**, and it is embedded directly in the URL path (for example, `/v1/analyze`). SmartVision maintains backward compatibility within a version — fields may be added to responses, but existing fields will not be removed or renamed without a version bump. When breaking changes are required, SmartVision releases a new version (for example, `v2`) under a new URL prefix. The previous version remains available for a deprecation window communicated in advance.
+
+## Rate Limits
+
+By default, each API key is allowed **100 requests per minute**. If you exceed this limit, the API returns a `429 Too Many Requests` response. Every API response includes the following headers so you can track your current usage:
+
+| Header | Description |
+|---|---|
+| `X-RateLimit-Limit` | Maximum requests allowed per minute for your key |
+| `X-RateLimit-Remaining` | Requests remaining in the current window |
+| `X-RateLimit-Reset` | Unix timestamp (UTC) when the current window resets |
+
+When you receive a `429`, wait until the time indicated by `X-RateLimit-Reset` before retrying. Contact support if your application requires a higher rate limit.
+
+## Request Format
+
+Send all request bodies as JSON and include the `Content-Type: application/json` header on every request that has a body. Path and query parameters are plain URL components and do not require a content type header.
+
+```text
+Content-Type: application/json
+```
+
+## Response Format
+
+Every response from the SmartVision API is JSON. Successful responses return the resource data at the root level of the response object. Error responses always use the following envelope:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "The 'model' field is required."
+  }
+}
+```
+
+See the [Errors](/api-reference/errors) page for the full list of error codes and HTTP status codes.
+
+## Endpoints Summary
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/v1/analyze` | Submit analysis job |
+| `GET` | `/v1/results/{id}` | Retrieve result |
+| `GET` | `/v1/models` | List models |
+| `POST` | `/v1/projects` | Create project |
+| `GET` | `/v1/projects/{id}` | Get project |
+| `POST` | `/v1/webhooks` | Register webhook |
+| `DELETE` | `/v1/webhooks/{id}` | Delete webhook |

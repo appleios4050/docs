@@ -1,0 +1,160 @@
+---
+title: "Analyze Images with SmartVision AI Models"
+sidebarTitle: "Image Analysis"
+description: "Learn how to submit images to SmartVision for AI analysis, select the right model, and interpret structured results including objects, labels, and text."
+---
+
+SmartVision's image analysis API lets you extract rich, structured insights from any image in seconds. By pointing the API at an image URL or supplying base64-encoded data, you can detect objects, read text, identify faces, and more — all from a single POST request. The sections below walk you through the full request lifecycle, from choosing a model to parsing the final response.
+
+## Submit an image for analysis
+
+<Steps>
+  <Step title="Choose a model">
+    Select the model that best matches your use case before making a request. Each model is optimized for a different task — for example, `general-v2` handles broad object and label detection, while `ocr-v1` is tuned specifically for text extraction. Review the full list of available models and their capabilities in the [Models reference](/concepts/models).
+  </Step>
+
+  <Step title="Make the POST /v1/analyze request">
+    Send a POST request to `/v1/analyze` with your image source, the chosen model, and any features you want extracted.
+
+    ```bash
+    curl -X POST https://api.smartvision.ai/v1/analyze \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "image_url": "https://example.com/photo.jpg",
+        "model": "general-v2",
+        "features": ["objects", "labels", "colors"]
+      }'
+    ```
+
+    A successful response returns a job object with an `id` you use to retrieve results:
+
+    ```json
+    {
+      "id": "res_01hx8mq3z4r5v6w7",
+      "status": "processing",
+      "created_at": "2024-06-01T12:00:00Z"
+    }
+    ```
+  </Step>
+
+  <Step title="Poll for results">
+    Image analysis jobs complete within a few seconds. Poll the results endpoint using the `id` from the previous step until `status` is `completed`.
+
+    ```bash
+    curl https://api.smartvision.ai/v1/results/res_01hx8mq3z4r5v6w7 \
+      -H "Authorization: Bearer YOUR_API_KEY"
+    ```
+
+    Continue polling until the `status` field reads `completed` or `failed`. For a fully event-driven approach, set up a [webhook](/guides/webhooks) instead of polling.
+  </Step>
+
+  <Step title="Parse the response">
+    Once `status` is `completed`, the response body contains a `results` object keyed by the features you requested. Each feature returns a structured array — for example, `objects` includes bounding boxes and confidence scores, and `labels` includes scene-level tags with associated probabilities. See the [Full response example](#full-response-example) section below for a complete annotated payload.
+  </Step>
+</Steps>
+
+## Image input options
+
+<Tabs>
+  <Tab title="URL">
+    Pass a publicly accessible image URL in the `image_url` field. The image must be reachable by SmartVision's servers at request time.
+
+    ```json
+    {
+      "image_url": "https://example.com/photo.jpg",
+      "model": "general-v2",
+      "features": ["objects", "labels"]
+    }
+    ```
+
+    Supported URL schemes are `https` and `http`. Use HTTPS wherever possible to protect image content in transit.
+  </Tab>
+
+  <Tab title="Base64">
+    For private images that are not publicly accessible, encode the raw image bytes as a base64 string and pass it in the `image_data` field along with the MIME type.
+
+    ```json
+    {
+      "image_data": "iVBORw0KGgoAAAANSUhEUgAAAAUA...",
+      "image_mime_type": "image/jpeg",
+      "model": "general-v2",
+      "features": ["objects", "labels"]
+    }
+    ```
+
+    Base64 encoding increases payload size by roughly 33%, so prefer the URL input method for large images when possible.
+  </Tab>
+</Tabs>
+
+## Available features
+
+Request one or more features in a single call by listing them in the `features` array. Each feature maps to a specific analysis capability.
+
+| Feature | Description |
+|---|---|
+| `objects` | Detected objects with bounding boxes and confidence scores |
+| `labels` | Scene and content labels describing the overall image |
+| `text` | OCR text extraction — reads printed and handwritten text |
+| `faces` | Face detection with position, count, and basic attributes |
+| `colors` | Dominant color palette extracted from the image |
+
+You can combine any features in one request. For example, requesting `["objects", "text", "colors"]` returns all three result sets in a single response payload.
+
+## Full response example
+
+A completed result for a request that included `objects`, `labels`, `text`, `faces`, and `colors` looks like this:
+
+```json
+{
+  "id": "res_01hx8mq3z4r5v6w7",
+  "status": "completed",
+  "model": "general-v2",
+  "created_at": "2024-06-01T12:00:00Z",
+  "completed_at": "2024-06-01T12:00:03Z",
+  "results": {
+    "objects": [
+      {
+        "name": "car",
+        "confidence": 0.97,
+        "bounding_box": { "x": 120, "y": 80, "width": 340, "height": 210 }
+      },
+      {
+        "name": "traffic light",
+        "confidence": 0.88,
+        "bounding_box": { "x": 530, "y": 40, "width": 45, "height": 110 }
+      }
+    ],
+    "labels": [
+      { "name": "street scene", "confidence": 0.99 },
+      { "name": "urban", "confidence": 0.95 },
+      { "name": "daytime", "confidence": 0.91 }
+    ],
+    "text": [
+      {
+        "content": "STOP",
+        "confidence": 0.99,
+        "bounding_box": { "x": 210, "y": 300, "width": 90, "height": 40 }
+      }
+    ],
+    "faces": [
+      {
+        "confidence": 0.93,
+        "bounding_box": { "x": 400, "y": 60, "width": 80, "height": 100 },
+        "attributes": { "eyes_open": true, "smile": false }
+      }
+    ],
+    "colors": [
+      { "hex": "#3a3a3a", "percentage": 34.2, "name": "dark gray" },
+      { "hex": "#c8c8c8", "percentage": 21.5, "name": "light gray" },
+      { "hex": "#2e6fd4", "percentage": 12.1, "name": "blue" }
+    ]
+  }
+}
+```
+
+Each result array is only present if you included the corresponding feature in your request. A missing key means the feature was not requested, not that the analysis found nothing.
+
+<Tip>
+  Start with the `general-v2` model for most images — it handles object detection, scene labels, and color analysis well across a wide range of content. If your image is primarily text (documents, receipts, screenshots, or signage), switch to `ocr-v1` for significantly higher text extraction accuracy and richer bounding-box data.
+</Tip>

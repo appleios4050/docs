@@ -1,0 +1,114 @@
+---
+title: "Projects API: Create and Retrieve Workspaces"
+sidebarTitle: "Projects"
+description: "Use the SmartVision Projects API to create and manage workspaces that organize your models, pipelines, and analysis jobs."
+---
+
+Projects are top-level workspaces in SmartVision that let you group related analysis jobs, model configurations, and pipelines together. You might create one project per application, per team, or per environment. The Projects API exposes two endpoints: one to create a new project and one to retrieve an existing project by its ID.
+
+## POST /v1/projects
+
+Create a new project. A successful request returns `201 Created` along with the full project object.
+
+```text
+POST https://api.smartvision.ai/v1/projects
+```
+
+### Request Body
+
+<ParamField body="name" type="string" required>
+  A human-readable name for the project. Must be between 1 and 100 characters. This name appears in the SmartVision dashboard and in API responses.
+</ParamField>
+
+<ParamField body="description" type="string">
+  An optional description of the project's purpose or contents. Accepts up to 500 characters.
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X POST https://api.smartvision.ai/v1/projects \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Retail Shelf Audit",
+    "description": "Automated product placement and inventory analysis for retail stores."
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "id": "proj_abc123",
+  "name": "Retail Shelf Audit",
+  "description": "Automated product placement and inventory analysis for retail stores.",
+  "environment": "production",
+  "created_at": "2024-05-01T09:30:00Z"
+}
+```
+
+---
+
+## GET /v1/projects/{id}
+
+Retrieve a single project by its ID. Returns the project object if it exists and your API key has access to it.
+
+```text
+GET https://api.smartvision.ai/v1/projects/{id}
+```
+
+### Path Parameter
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the project to retrieve (for example, `proj_abc123`). This is returned when you create a project.
+</ParamField>
+
+### Example Request
+
+```bash
+curl https://api.smartvision.ai/v1/projects/proj_abc123 \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+### Example Response
+
+```json
+{
+  "id": "proj_abc123",
+  "name": "Retail Shelf Audit",
+  "description": "Automated product placement and inventory analysis for retail stores.",
+  "environment": "production",
+  "created_at": "2024-05-01T09:30:00Z"
+}
+```
+
+---
+
+## Project Object
+
+The following fields are present on every project object returned by the API.
+
+<ResponseField name="id" type="string">
+  Unique identifier for the project, prefixed with `proj_`.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The human-readable name of the project as provided at creation.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  The optional description of the project. Returns `null` if no description was provided.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp indicating when the project was created, for example `2024-05-01T09:30:00Z`.
+</ResponseField>
+
+<ResponseField name="environment" type="string">
+  The environment associated with the API key used to create the project. Either `production` (for `sv_live_` keys) or `development` (for `sv_test_` keys).
+</ResponseField>
+
+<Note>
+  Projects created with a `sv_test_` key are scoped to the `development` environment and will not appear in the production dashboard view. Keep your project IDs organized by environment to avoid confusion.
+</Note>

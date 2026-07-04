@@ -1,0 +1,70 @@
+---
+title: "Projects: Organize Your SmartVision Workloads"
+sidebarTitle: "Projects"
+description: "Projects in SmartVision group your models, pipelines, and analysis jobs. Learn how to create and manage projects to keep workloads organized."
+---
+
+A **project** is the top-level workspace in SmartVision. Every resource you create — API keys, models, pipelines, and analysis jobs — belongs to exactly one project, which means you can keep unrelated workloads completely isolated from one another. Think of a project as a dedicated environment for a single product, team, or use case.
+
+## What a project contains
+
+Each project gives you a self-contained collection of resources:
+
+- **API keys** — credentials scoped exclusively to this project; a key from one project cannot access another.
+- **Models** — the AI engines you have enabled or configured within the project.
+- **Pipelines** — automated workflows that define how media is ingested, processed, and delivered.
+- **Result history** — a searchable log of every analysis job run inside the project.
+- **Usage statistics** — per-project breakdowns of API calls, processing minutes, and quota consumption.
+
+## Create a project
+
+### Via the dashboard
+
+<Steps>
+  <Step title="Open the Projects page">
+    Log in to the SmartVision Dashboard and click **Projects** in the left-hand navigation.
+  </Step>
+  <Step title="Start a new project">
+    Click **New Project** in the top-right corner of the Projects page.
+  </Step>
+  <Step title="Name your project">
+    Enter a unique project name and an optional description, then click **Save**.
+  </Step>
+</Steps>
+
+### Via the API
+
+Send a `POST` request to `/v1/projects` with a JSON body containing your project name and an optional description:
+
+```bash
+curl -X POST https://api.smartvision.ai/v1/projects \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "my-project", "description": "Production image analysis"}'
+```
+
+A successful request returns the new project object:
+
+```json
+{
+  "id": "proj_abc123",
+  "name": "my-project",
+  "description": "Production image analysis",
+  "created_at": "2024-06-01T10:00:00Z",
+  "status": "active"
+}
+```
+
+Save the returned `id` — you will use it to scope subsequent API calls to this project.
+
+## Environments
+
+Projects support **dev**, **staging**, and **production** environment designations, so you can promote configurations through a controlled release process without mixing live traffic with test data. See the [Environments configuration guide](/configuration/environments) for instructions on setting up and switching between environments within a project.
+
+## Project limits
+
+The number of projects you can create, and the resources allowed inside each one, depend on your SmartVision plan. If you approach a limit, SmartVision surfaces a warning in the dashboard and in API error responses. Review your current quotas and upgrade options in [Account Settings](/configuration/settings).
+
+<Tip>
+  Use separate projects for development and production from day one. This keeps test traffic out of your production result history and ensures that experimental pipeline changes can never affect live workloads.
+</Tip>

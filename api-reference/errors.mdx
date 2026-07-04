@@ -1,0 +1,96 @@
+---
+title: "SmartVision API Error Codes and Responses"
+sidebarTitle: "Errors"
+description: "SmartVision uses standard HTTP status codes. Every error response includes a machine-readable code and human-readable message for easy debugging."
+---
+
+When a request cannot be completed, the SmartVision API responds with an appropriate HTTP status code and a JSON body that describes the problem. Every error response contains a machine-readable `code` you can match programmatically and a human-readable `message` suitable for logging or displaying to developers. Use the `request_id` field when contacting support — it uniquely identifies the failed request in SmartVision's systems.
+
+## Error Response Format
+
+All error responses follow this structure:
+
+```json
+{
+  "error": {
+    "code": "invalid_api_key",
+    "message": "The API key provided is invalid or has been revoked.",
+    "request_id": "req_01hx8mq3z4r5v6w7"
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `code` | string | Machine-readable error identifier. See the table below for all possible values. |
+| `message` | string | Human-readable description of what went wrong. |
+| `request_id` | string | Unique ID for this request. Include this when filing a support ticket. |
+
+## HTTP Status Codes
+
+SmartVision uses standard HTTP status codes to indicate the outcome of every request.
+
+| Status | Meaning |
+|---|---|
+| `200` | Success — the request completed as expected. |
+| `201` | Resource created — a new resource was successfully created. |
+| `400` | Bad request — check your request body for missing or malformed fields. |
+| `401` | Unauthorized — API key is missing or invalid. |
+| `403` | Forbidden — the key lacks the required scope for this operation. |
+| `404` | Not found — the requested resource does not exist. |
+| `422` | Validation error — the request body failed validation; check field-level errors. |
+| `429` | Rate limit exceeded — back off and retry after `X-RateLimit-Reset`. |
+| `500` | Server error — an unexpected error occurred on our end; contact support. |
+
+## Error Codes
+
+The `code` field in an error response will be one of the following values:
+
+| Code | Description |
+|---|---|
+| `invalid_api_key` | The key is missing, malformed, or has been revoked. |
+| `insufficient_scope` | The key does not have permission to perform this action. |
+| `resource_not_found` | The requested resource does not exist or has been deleted. |
+| `validation_error` | The request body failed schema or business-logic validation. |
+| `rate_limit_exceeded` | Too many requests; wait until the time in `X-RateLimit-Reset` and retry. |
+| `model_unavailable` | The requested model is temporarily offline or under maintenance. |
+| `analysis_failed` | The analysis job could not be completed due to an internal processing error. |
+
+## Handling Errors
+
+Write defensive code that checks the HTTP status code and branches on the `error.code` field for fine-grained handling. The example below shows a robust pattern in Python:
+
+```python
+import requests
+
+def analyze_image(image_url: str, api_key: str) -> dict:
+    resp = requests.post(
+        "https://api.smartvision.ai/v1/analyze",
+        headers={"Authorization": f"Bearer {api_key}"},
+        json={"image_url": image_url, "model": "general-v2"}
+    )
+
+    if resp.status_code == 200 or resp.status_code == 201:
+        return resp.json()
+
+    error = resp.json().get("error", {})
+    code = error.get("code")
+    message = error.get("message")
+
+    if resp.status_code == 401:
+        raise ValueError(f"Authentication failed: {message}")
+    elif resp.status_code == 403:
+        raise PermissionError(f"Insufficient scope: {message}")
+    elif resp.status_code == 422:
+        raise ValueError(f"Validation error: {message}")
+    elif resp.status_code == 429:
+        raise RuntimeError(f"Rate limit exceeded. Retry after X-RateLimit-Reset.")
+    elif resp.status_code >= 500:
+        raise RuntimeError(f"SmartVision server error [{code}]: {message}")
+    else:
+        raise RuntimeError(f"Unexpected error [{code}]: {message}")
+```
+
+<Tip>
+  Always include the `request_id` from the error response when contacting SmartVision support. It allows the support team to locate the exact failed request in the system logs, significantly speeding up diagnosis and resolution.
+</Tip>

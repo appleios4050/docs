@@ -1,0 +1,131 @@
+---
+title: "POST /v1/analyze — Submit Visual Analysis Job"
+sidebarTitle: "POST /analyze"
+description: "Submit an image or video URL to SmartVision for AI analysis. Specify the model and features, then poll or receive a webhook when processing completes."
+---
+
+Use the `/v1/analyze` endpoint to submit an image or video to SmartVision for AI-powered analysis. You provide the media source — either a public URL or base64-encoded image data — along with the model you want to use and the features you want extracted. The API immediately returns a job record with a unique ID; the actual analysis runs asynchronously, and you retrieve the output by polling `GET /v1/results/{id}` or by providing a `webhook_url` to receive a callback.
+
+## Endpoint
+
+```text
+POST https://api.smartvision.ai/v1/analyze
+```
+
+## Request Body
+
+Provide at least one of `image_url`, `video_url`, or `image_data` per request, along with the required `model` field.
+
+<ParamField body="image_url" type="string">
+  Publicly accessible URL of the image to analyze. Supported formats: JPEG, PNG, GIF, WEBP. Required if `video_url` and `image_data` are not provided.
+</ParamField>
+
+<ParamField body="video_url" type="string">
+  Publicly accessible URL of the video to analyze. Supported formats: MP4, MOV, AVI. Required if `image_url` and `image_data` are not provided.
+</ParamField>
+
+<ParamField body="image_data" type="string">
+  Base64-encoded image data. Use this when you cannot host the image at a public URL. Must include the data URI prefix, for example: `data:image/jpeg;base64,/9j/4AAQ...`. Required if `image_url` and `video_url` are not provided.
+</ParamField>
+
+<ParamField body="model" type="string" required>
+  The ID of the model to use for analysis (for example, `general-v2`). Retrieve a full list of available model IDs from `GET /v1/models`.
+</ParamField>
+
+<ParamField body="features" type="string[]">
+  An array of feature names to extract during analysis. Omit this field to use the model's default feature set. Supported values:
+
+  - `objects` — detect and locate objects in the frame
+  - `labels` — classify the overall scene and content
+  - `text` — extract text via OCR
+  - `faces` — detect faces and attributes
+  - `colors` — identify dominant colors
+</ParamField>
+
+<ParamField body="options" type="object">
+  Additional options that control analysis behavior.
+
+  <Expandable title="options fields">
+    <ParamField body="options.frame_interval" type="integer">
+      For video analysis only. Analyze one frame every N frames. Defaults to `30`. Lower values increase accuracy but also processing time and cost.
+    </ParamField>
+
+    <ParamField body="options.webhook_url" type="string">
+      A URL to which SmartVision will send a POST request when the analysis job completes. If omitted, poll `GET /v1/results/{id}` to check status.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Example Request
+
+<CodeGroup>
+
+```bash curl
+curl -X POST https://api.smartvision.ai/v1/analyze \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "image_url": "https://example.com/photo.jpg",
+    "model": "general-v2",
+    "features": ["objects", "labels", "text"]
+  }'
+```
+
+```python Python
+import requests
+
+resp = requests.post(
+    "https://api.smartvision.ai/v1/analyze",
+    headers={"Authorization": "Bearer YOUR_API_KEY"},
+    json={
+        "image_url": "https://example.com/photo.jpg",
+        "model": "general-v2",
+        "features": ["objects", "labels", "text"]
+    }
+)
+
+job = resp.json()
+print(job["id"])   # e.g. "res_01hx8mq3z4r5v6w7"
+```
+
+</CodeGroup>
+
+## Response
+
+A successful request returns `201 Created` with a job object. The job is queued immediately; the `status` field reflects the current processing state.
+
+<ResponseField name="id" type="string">
+  Unique identifier for this analysis job. Use this ID to retrieve results from `GET /v1/results/{id}`.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current processing state of the job. Possible values:
+
+  - `queued` — job is waiting to be processed
+  - `processing` — analysis is actively running
+  - `completed` — results are ready to retrieve
+  - `failed` — analysis could not be completed
+</ResponseField>
+
+<ResponseField name="model" type="string">
+  The model ID used for this analysis job, as specified in the request.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp indicating when the job was created, for example `2024-05-01T12:00:00Z`.
+</ResponseField>
+
+### Example Response
+
+```json
+{
+  "id": "res_01hx8mq3z4r5v6w7",
+  "status": "queued",
+  "model": "general-v2",
+  "created_at": "2024-05-01T12:00:00Z"
+}
+```
+
+<Note>
+  Analysis jobs are processed **asynchronously**. A `201` response confirms that your job was accepted, not that it has finished. Poll `GET /v1/results/{id}` to check the status and retrieve output once the job reaches `completed`. Alternatively, pass a `webhook_url` in your request body to receive a callback automatically.
+</Note>

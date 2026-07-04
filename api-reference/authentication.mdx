@@ -1,0 +1,73 @@
+---
+title: "API Authentication: Bearer Tokens for SmartVision"
+sidebarTitle: "Authentication"
+description: "All SmartVision API requests require an API key passed as a Bearer token in the Authorization header. Learn how to obtain and use your key."
+---
+
+Every request to the SmartVision API must be authenticated using an API key. You pass your key as a Bearer token in the `Authorization` header of each HTTP request. Requests made without a valid key — or with a key that lacks the required permissions — are rejected before any processing occurs.
+
+## Required Header
+
+Include the following header on every API request, replacing `YOUR_API_KEY` with your actual key:
+
+```text
+Authorization: Bearer YOUR_API_KEY
+```
+
+## Code Examples
+
+The following examples show how to authenticate a request to `GET /v1/models` in common languages and tools.
+
+<CodeGroup>
+
+```bash curl
+curl https://api.smartvision.ai/v1/models \
+  -H "Authorization: Bearer sv_live_abc123"
+```
+
+```python Python
+import requests
+
+resp = requests.get(
+    "https://api.smartvision.ai/v1/models",
+    headers={"Authorization": "Bearer sv_live_abc123"}
+)
+```
+
+```javascript Node.js
+const resp = await fetch("https://api.smartvision.ai/v1/models", {
+  headers: { "Authorization": "Bearer sv_live_abc123" }
+});
+```
+
+</CodeGroup>
+
+## Key Types
+
+SmartVision issues two types of API keys, distinguished by their prefix:
+
+| Prefix | Environment | Usage |
+|---|---|---|
+| `sv_live_` | Production | Use for live workloads. Requests count against your paid quota. |
+| `sv_test_` | Development | Use for testing and integration. Free tier with limited rate. |
+
+Always use a `sv_test_` key during development and CI pipelines to avoid consuming production quota. Store your `sv_live_` key in a secure secret manager and never commit it to source control.
+
+<Warning>
+  Never expose your `sv_live_` API key in client-side code, public repositories, or browser network traffic. If a key is compromised, revoke it immediately from the SmartVision dashboard.
+</Warning>
+
+## Authentication Errors
+
+If authentication fails, the API returns one of the following HTTP status codes:
+
+| Status | Cause |
+|---|---|
+| `401 Unauthorized` | The `Authorization` header is missing, malformed, or the key is invalid or revoked. |
+| `403 Forbidden` | The key is valid but lacks the scope required to access the requested resource. |
+
+For details on error response structure, see the [Errors](/api-reference/errors) page.
+
+## Managing Your Keys
+
+To create, rotate, or revoke API keys, visit the **API Keys** section of the [SmartVision dashboard](https://app.smartvision.ai/settings/api-keys). For a deeper walkthrough of key management best practices, see the [Authentication Guide](/authentication).

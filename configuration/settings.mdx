@@ -1,0 +1,92 @@
+---
+title: "Configure Your SmartVision Account Settings"
+sidebarTitle: "Settings"
+description: "Manage your SmartVision account: update profile details, manage API keys, configure notifications, and review usage limits from the Dashboard."
+---
+
+The **Settings** section of the SmartVision Dashboard is your central hub for managing everything related to your account. From here you can update personal information, create and rotate API keys, tune notification preferences, and monitor how your usage stacks up against your plan's limits — all without leaving one place.
+
+## Profile & account
+
+Your profile controls the identity and credentials tied to your SmartVision account. Navigate to **Dashboard → Settings → Profile** to update any of the following:
+
+- **Display name** — the name shown across the Dashboard and in email notifications.
+- **Email address** — used for login and all system notifications. A verification email is sent whenever you change this.
+- **Password** — choose a strong, unique password. SmartVision enforces a minimum of 12 characters.
+- **Two-factor authentication (2FA)** — enable 2FA to require a one-time code at login. SmartVision supports authenticator apps (TOTP) and SMS.
+
+<Note>
+  Changing your email address logs you out of all active sessions. Re-authenticate with your new address to continue.
+</Note>
+
+## API keys
+
+API keys authenticate every request you make to the SmartVision REST API. Each key carries one or more **scopes** that determine what actions it can perform.
+
+### Create an API key
+
+<Steps>
+  <Step title="Open API Keys">
+    Go to **Dashboard → Settings → API Keys** and click **Create key**.
+  </Step>
+  <Step title="Name and scope the key">
+    Give the key a descriptive name and select the minimum scopes required for its intended use.
+  </Step>
+  <Step title="Copy the key immediately">
+    The full key value is shown **only once**. Copy it to a secure location such as a secrets manager before closing the dialog.
+  </Step>
+</Steps>
+
+### Key scopes
+
+| Scope | Description |
+|---|---|
+| `read` | Read projects and results |
+| `write` | Submit analysis jobs |
+| `admin` | Manage webhooks, pipelines, and settings |
+
+Always apply the principle of least privilege — grant only the scopes a key actually needs.
+
+### Rotate a key
+
+To rotate a key, click **Rotate** next to it in the API Keys list. SmartVision generates a new secret while keeping the same name and scopes. Update your services with the new value, then confirm the rotation to invalidate the old key.
+
+### Revoke a key
+
+To permanently invalidate a key, click **Revoke**. This action cannot be undone. Any service still using the revoked key will immediately start receiving `401 Unauthorized` responses.
+
+<Tip>
+  Name your keys after the environment and purpose they serve — for example `prod-api-key`, `dev-api-key`, or `staging-webhooks-key`. This makes it easy to identify which key to rotate or revoke without disrupting unrelated services.
+</Tip>
+
+## Notifications
+
+SmartVision can send email notifications to keep you informed about activity in your account. Configure notification preferences at **Dashboard → Settings → Notifications**.
+
+| Notification | What triggers it |
+|---|---|
+| **Job completion** | An analysis job finishes successfully |
+| **Job failure** | An analysis job fails or is rejected |
+| **Usage threshold** | Your monthly usage crosses 75% or 100% of your quota |
+| **Billing alerts** | An invoice is issued or a payment fails |
+
+Toggle each notification type on or off independently. For team accounts, each member controls their own notification preferences.
+
+## Usage & limits
+
+Track your consumption at **Dashboard → Settings → Usage**. The page shows:
+
+- **Requests this month** — total API calls made in the current billing cycle.
+- **Monthly quota** — the maximum number of analysis jobs included in your plan.
+- **Remaining quota** — how many jobs you can still submit before the quota resets.
+- **Reset date** — the date your quota refreshes (aligned to your billing cycle).
+
+If you are approaching your quota, you can request a limit increase directly from this page by clicking **Request limit increase** and completing the short form. The SmartVision team typically responds within one business day.
+
+<Note>
+  Test-environment requests (using `sv_test_` keys) do **not** count against your monthly quota.
+</Note>
+
+## Billing
+
+Detailed billing information — including your current plan, invoice history, and payment method — is managed separately at **Dashboard → Billing**. Visit that page to upgrade or downgrade your plan, download invoices, or update your payment details.

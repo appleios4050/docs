@@ -1,0 +1,157 @@
+---
+title: "Troubleshoot Common SmartVision Issues"
+sidebarTitle: "Troubleshooting"
+description: "Diagnose and fix common SmartVision issues: authentication failures, rate limit errors, slow processing, webhook delivery problems, and more."
+---
+
+Most SmartVision integration problems fall into a small number of categories — authentication misconfiguration, rate limiting, slow or stuck jobs, webhook delivery failures, and rejected files. This guide walks you through diagnosing and resolving each one. Work through the relevant section from top to bottom; if you are still stuck after following the steps, the last section explains how to reach the support team.
+
+## Authentication errors
+
+Authentication errors appear immediately on every request and always indicate a problem with your API key or the way it is being sent.
+
+<Accordion title="401 Unauthorized">
+  A `401` response means SmartVision could not authenticate your request. The most common causes are:
+
+  - **Missing `Authorization` header** — every request must include the header `Authorization: Bearer <your_key>`.
+  - **Malformed header** — a common mistake is omitting the word `Bearer` or adding extra whitespace. The header must be formatted exactly as shown below.
+  - **Revoked or deleted key** — if the key was recently rotated or revoked, it is no longer valid. Generate a new key in **Dashboard → Settings → API Keys**.
+  - **Wrong environment** — ensure you are using a `sv_test_` key for development and a `sv_live_` key for production.
+
+  ```bash
+  # Correct format
+  curl -X POST https://api.smartvision.ai/v1/analyze \
+    -H "Authorization: Bearer sv_live_your_key" \
+    -H "Content-Type: application/json" \
+    -d '{"source_url": "https://example.com/image.jpg"}'
+  ```
+</Accordion>
+
+<Accordion title="403 Forbidden">
+  A `403` response means SmartVision authenticated your key successfully but the key does not have permission to perform the requested action. Check the scopes assigned to your key in **Dashboard → Settings → API Keys**:
+
+  | Required scope | Operations covered |
+  |---|---|
+  | `read` | Retrieve results and project metadata |
+  | `write` | Submit analysis jobs |
+  | `admin` | Manage webhooks, pipelines, and account settings |
+
+  If the key is missing the required scope, either edit the key to add the scope or create a new key with the correct scopes. Never assign `admin` scope to keys used in application code unless the operation explicitly requires it.
+</Accordion>
+
+## Rate limiting (429)
+
+When your request rate exceeds your plan's limit, SmartVision returns `429 Too Many Requests` along with a `Retry-After` header. The correct response is to pause and retry — do not loop immediately or you will continue to trigger the limit.
+
+The code samples below implement an exponential backoff strategy that waits progressively longer between attempts:
+
+<CodeGroup>
+  ```python Python
+  import time
+  import requests
+
+  url = "https://api.smartvision.ai/v1/analyze"
+  headers = {"Authorization": "Bearer sv_live_your_key", "Content-Type": "application/json"}
+  payload = {"source_url": "https://example.com/image.jpg"}
+
+  for attempt in range(3):
+      resp = requests.post(url, headers=headers, json=payload)
+      if resp.status_code != 429:
+          break
+      wait = int(resp.headers.get("Retry-After", 2 ** attempt))
+      time.sleep(wait)
+  else:
+      raise RuntimeError("Rate limit exceeded after 3 attempts")
+
+  print(resp.json())
+  ```
+
+  ```javascript Node.js
+  const url = "https://api.smartvision.ai/v1/analyze";
+  const headers = {
+    Authorization: "Bearer sv_live_your_key",
+    "Content-Type": "application/json",
+  };
+
+  async function analyzeWithRetry(payload, retries = 3) {
+    for (let i = 0; i < retries; i++) {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
+      if (resp.status !== 429) return resp;
+      const retryAfter = resp.headers.get("Retry-After");
+      const delay = retryAfter ? parseInt(retryAfter, 10) * 1000 : 2 ** i * 1000;
+      await new Promise((r) => setTimeout(r, delay));
+    }
+    throw new Error("Rate limit exceeded after retries");
+  }
+  ```
+</CodeGroup>
+
+<Tip>
+  If you hit rate limits regularly, consider batching requests or upgrading your plan. Visit **Dashboard → Billing → Plans** to compare rate limit allowances across tiers.
+</Tip>
+
+## Analysis stuck in processing
+
+Normally, analysis jobs complete within a few seconds to a few minutes depending on file size and model. If a job stays in `processing` status longer than expected, follow these steps:
+
+<Steps>
+  <Step title="Poll the job status">
+    Fetch the current status of the job using its result ID:
+
+    ```bash
+    curl https://api.smartvision.ai/v1/results/{id} \
+      -H "Authorization: Bearer sv_live_your_key"
+    ```
+
+    Check the `status` field in the response. A status of `processing` after more than **5 minutes** is abnormal.
+  </Step>
+  <Step title="Check the status page">
+    Visit [status.smartvision.ai](https://status.smartvision.ai) to see whether there is an active incident affecting processing times.
+  </Step>
+  <Step title="Contact support">
+    If no incident is reported and the job has been processing for more than 5 minutes, email [support@smartvision.ai](mailto:support@smartvision.ai) with:
+    - Your **account ID**
+    - The **result ID** of the stuck job
+    - The **environment** (Development, Staging, or Production)
+  </Step>
+</Steps>
+
+## Webhook not receiving events
+
+If your endpoint is not receiving SmartVision webhook events, work through this checklist before contacting support:
+
+- **Response time** — your endpoint must return an HTTP `200` response within **10 seconds**. SmartVision marks a delivery as failed if it times out. Move any heavy processing to a background job and acknowledge the webhook immediately.
+- **Firewall rules** — ensure your server's firewall allows inbound HTTPS traffic from SmartVision's IP ranges. Contact [support@smartvision.ai](mailto:support@smartvision.ai) to get the current IP allowlist.
+- **Webhook status** — confirm the webhook is enabled in **Dashboard → Webhooks**. A webhook can be toggled off accidentally during configuration changes.
+- **Signature verification** — if your code verifies the `X-SmartVision-Signature` header, double-check that you are using the correct signing secret for the environment and that you are computing the HMAC over the raw (unparsed) request body.
+
+<Note>
+  SmartVision retries failed deliveries up to **5 times** using exponential backoff. You can view the full delivery history and manually replay any failed delivery from **Dashboard → Webhooks → [webhook name] → Deliveries**.
+</Note>
+
+## Image or video rejected
+
+A `400 Bad Request` response on a file submission usually means the file itself does not meet SmartVision's requirements. The `error.message` field in the response body describes the specific reason.
+
+| Reason | How to fix |
+|---|---|
+| Unsupported format | Convert the file to a supported format. See the [FAQ](/help/faq) for the full list. |
+| File too large | Compress or resize the file. Images must be under 20 MB; videos under 2 GB. |
+| URL not publicly accessible | Ensure the source URL returns the file without authentication and is reachable from the internet. Test with `curl -I <url>`. |
+| Video exceeds maximum duration | Split the video into segments shorter than 60 minutes each. |
+| Corrupted file | Re-export or re-encode the file. Truncated or malformed files cannot be processed. |
+
+## Still need help?
+
+<CardGroup cols={2}>
+  <Card title="Email Support" icon="envelope" href="mailto:support@smartvision.ai">
+    Send a message to **support@smartvision.ai**. Include your account ID, the relevant result or job IDs, and a description of the issue to get the fastest response.
+  </Card>
+  <Card title="Community Forum" icon="users" href="https://community.smartvision.ai">
+    Browse questions and answers from other SmartVision developers, or post your own question at **community.smartvision.ai**.
+  </Card>
+</CardGroup>

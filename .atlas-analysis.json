@@ -1,0 +1,97 @@
+{
+  "projectType": "saas",
+  "projectName": "SmartVision",
+  "projectDescription": "SmartVision is an AI-powered visual intelligence platform that lets you analyze, understand, and act on image and video data at scale.",
+  "theme": "almond",
+  "primaryColor": "#ef7025",
+  "lightColor": "#eec9bc",
+  "darkColor": "#4fa1ab",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/overview",
+              "concepts/projects",
+              "concepts/models",
+              "concepts/pipelines"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/image-analysis",
+              "guides/video-analysis",
+              "guides/webhooks",
+              "guides/integrations"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/settings",
+              "configuration/environments"
+            ]
+          },
+          {
+            "group": "Help",
+            "pages": [
+              "help/faq",
+              "help/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/overview",
+              "api-reference/authentication",
+              "api-reference/errors"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api-reference/analyze",
+              "api-reference/projects",
+              "api-reference/models",
+              "api-reference/results"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "AI-powered image and video analysis",
+    "Customizable visual intelligence models",
+    "Real-time processing pipelines",
+    "Webhook-based result delivery",
+    "REST API with SDKs",
+    "Multi-environment project management"
+  ],
+  "publicApiSurface": [
+    "POST /v1/analyze",
+    "GET /v1/results/{id}",
+    "POST /v1/projects",
+    "GET /v1/projects/{id}",
+    "GET /v1/models",
+    "POST /v1/webhooks",
+    "DELETE /v1/webhooks/{id}"
+  ]
+}

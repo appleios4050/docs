@@ -1,0 +1,155 @@
+---
+title: "Results API: Retrieve SmartVision Analysis Output"
+sidebarTitle: "Results"
+description: "GET /v1/results/{id} retrieves the status and output of a SmartVision analysis job, including detected objects, labels, text, and confidence scores."
+---
+
+After submitting an analysis job to `POST /v1/analyze`, use `GET /v1/results/{id}` to retrieve its current status and, once processing is complete, its full output. The response includes a structured `results` object containing everything the model extracted — detected objects with bounding boxes, scene labels, OCR text, face detections, and confidence scores — all in a single JSON payload.
+
+## Endpoint
+
+```text
+GET https://api.smartvision.ai/v1/results/{id}
+```
+
+## Path Parameter
+
+<ParamField path="id" type="string" required>
+  The unique result ID returned by `POST /v1/analyze` in the `id` field (for example, `res_01hx8mq3z4r5v6w7`).
+</ParamField>
+
+## Example Request
+
+```bash
+curl https://api.smartvision.ai/v1/results/res_01hx8mq3z4r5v6w7 \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+## Response
+
+A successful request returns `200 OK`. The response includes both job metadata and, when the job has `status: "completed"`, the full `results` object.
+
+<ResponseField name="id" type="string">
+  The unique identifier of this analysis job.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current state of the job: `queued`, `processing`, `completed`, or `failed`.
+</ResponseField>
+
+<ResponseField name="model" type="string">
+  The model ID used for this analysis.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp indicating when the job was created.
+</ResponseField>
+
+<ResponseField name="completed_at" type="string">
+  ISO 8601 timestamp indicating when the job finished processing. Returns `null` if the job has not yet completed.
+</ResponseField>
+
+<ResponseField name="results" type="object">
+  The analysis output. Present only when `status` is `completed`. Contains one or more of the following sub-fields depending on the `features` requested.
+
+  <Expandable title="results fields">
+    <ResponseField name="results.objects" type="object[]">
+      Array of objects detected in the image or video frame. Each entry includes:
+      - `label` (string) — name of the detected object (for example, `"car"`)
+      - `confidence` (number) — detection confidence between `0.0` and `1.0`
+      - `bbox` (object) — bounding box with `x`, `y`, `width`, and `height` in pixels
+    </ResponseField>
+
+    <ResponseField name="results.labels" type="string[]">
+      Array of scene-level classification labels (for example, `["outdoor", "street", "urban"]`).
+    </ResponseField>
+
+    <ResponseField name="results.text" type="object[]">
+      Array of text regions detected via OCR. Each entry includes:
+      - `value` (string) — the extracted text string
+      - `confidence` (number) — OCR confidence between `0.0` and `1.0`
+      - `bbox` (object) — bounding box with `x`, `y`, `width`, and `height` in pixels
+    </ResponseField>
+
+    <ResponseField name="results.faces" type="object[]">
+      Array of detected faces. Each entry includes:
+      - `bbox` (object) — bounding box with `x`, `y`, `width`, and `height` in pixels
+      - `attributes` (object) — predicted attributes such as `age_range` and `emotion`
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Response
+
+```json
+{
+  "id": "res_01hx8mq3z4r5v6w7",
+  "status": "completed",
+  "model": "general-v2",
+  "created_at": "2024-05-01T12:00:00Z",
+  "completed_at": "2024-05-01T12:00:04Z",
+  "results": {
+    "objects": [
+      {
+        "label": "car",
+        "confidence": 0.97,
+        "bbox": { "x": 120, "y": 85, "width": 310, "height": 180 }
+      },
+      {
+        "label": "traffic light",
+        "confidence": 0.89,
+        "bbox": { "x": 530, "y": 40, "width": 45, "height": 110 }
+      }
+    ],
+    "labels": ["outdoor", "street", "urban", "daytime"],
+    "text": [
+      {
+        "value": "STOP",
+        "confidence": 0.99,
+        "bbox": { "x": 210, "y": 300, "width": 80, "height": 40 }
+      }
+    ],
+    "faces": [
+      {
+        "bbox": { "x": 640, "y": 120, "width": 90, "height": 110 },
+        "attributes": {
+          "age_range": "25-34",
+          "emotion": "neutral"
+        }
+      }
+    ]
+  }
+}
+```
+
+## Polling for Completion
+
+Because analysis runs asynchronously, you need to poll the results endpoint until the job reaches a terminal state (`completed` or `failed`). The example below shows a simple polling loop with a two-second interval:
+
+```python
+import time
+import requests
+
+headers = {"Authorization": "Bearer YOUR_API_KEY"}
+
+while True:
+    r = requests.get(
+        f"https://api.smartvision.ai/v1/results/{job_id}",
+        headers=headers
+    )
+    result = r.json()
+
+    if result["status"] in ("completed", "failed"):
+        break
+
+    time.sleep(2)
+
+if result["status"] == "completed":
+    print(result["results"])
+else:
+    print("Analysis failed:", result)
+```
+
+<Tip>
+  For production workloads, prefer **webhooks** over polling. Pass a `webhook_url` in your `POST /v1/analyze` request and SmartVision will POST the completed result object to your endpoint the moment processing finishes — eliminating unnecessary API calls and reducing result latency. See the [Webhooks guide](/guides/webhooks) to register a persistent webhook endpoint.
+</Tip>

@@ -1,0 +1,46 @@
+---
+title: "SmartVision Concepts: How the Platform Works"
+sidebarTitle: "Overview"
+description: "Understand the core building blocks of SmartVision: projects, models, pipelines, and analysis jobs — and how they fit together."
+---
+
+SmartVision is built around four core concepts that work together to take you from raw images or video to structured, actionable intelligence. At the top level, a **project** gives you a dedicated workspace to organize everything. Inside a project, you choose one or more **models** — the AI engines that do the actual analysis. You then wire those models into **pipelines** that automate how media flows through your system. Finally, each piece of media you submit becomes an **analysis job**, returning structured results you can act on immediately.
+
+## How it all fits together
+
+<Steps>
+  <Step title="Create a Project">
+    Set up a project to serve as your workspace. Projects scope your API keys, models, pipelines, and result history so that different workloads stay cleanly separated.
+  </Step>
+  <Step title="Choose a Model">
+    Select the AI engine that matches your use case — general object detection, OCR, face analysis, or video intelligence. SmartVision provides versioned built-in models, and Enterprise plans support custom fine-tuning.
+  </Step>
+  <Step title="Build a Pipeline">
+    Chain one or more models together with triggers and actions. A pipeline defines exactly how incoming media is processed, where results are sent, and what transformations are applied.
+  </Step>
+  <Step title="Submit an Analysis">
+    Send an image or video to the API — directly via a one-off request or automatically through a pipeline trigger. SmartVision queues and processes the job asynchronously or synchronously depending on your configuration.
+  </Step>
+  <Step title="Get Results">
+    Receive a structured JSON response containing labels, bounding boxes, extracted text, confidence scores, or any other output your chosen models produce. Consume the results in your app, store them, or forward them via webhook.
+  </Step>
+</Steps>
+
+## Explore the core concepts
+
+<CardGroup cols={2}>
+  <Card title="Projects" icon="folder-open" href="/concepts/projects">
+    Create and manage workspaces that organize your models, pipelines, API keys, and usage data.
+  </Card>
+  <Card title="Models" icon="brain" href="/concepts/models">
+    Discover SmartVision's built-in AI engines and learn how to pick the right model for your workload.
+  </Card>
+  <Card title="Pipelines" icon="diagram-project" href="/concepts/pipelines">
+    Automate end-to-end visual intelligence workflows by chaining models, triggers, and actions.
+  </Card>
+  <Card title="Guides" icon="map" href="/guides">
+    Follow practical, step-by-step walkthroughs for common SmartVision integration patterns.
+  </Card>
+</CardGroup>
+
+Every meaningful action in SmartVision flows through this hierarchy: a project holds the configuration, models supply the intelligence, pipelines automate the execution, and analysis jobs capture the results. Once you understand how these pieces relate to each other, you can design workflows that scale from a single image upload to millions of daily media submissions — without changing your integration approach.

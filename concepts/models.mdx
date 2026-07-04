@@ -1,0 +1,59 @@
+---
+title: "Models: AI Engines Behind SmartVision Analysis"
+sidebarTitle: "Models"
+description: "SmartVision models are AI engines that process your images and video. Explore built-in models and learn how to select the right one for your use case."
+---
+
+A **model** in SmartVision is the AI engine responsible for interpreting your visual media and producing structured output. When you submit an image or video for analysis, a model does the computational work — detecting objects, reading text, identifying faces, or tracking motion across frames. SmartVision ships with a curated set of built-in models optimised for the most common visual intelligence tasks, and each model is independently versioned so you can pin your integration to a stable, predictable behaviour.
+
+## Built-in models
+
+| Model ID | Description | Best For |
+|---|---|---|
+| `general-v2` | General-purpose object and label detection | Most use cases |
+| `ocr-v1` | Optical character recognition and text extraction | Documents, signs |
+| `face-v1` | Face detection and attribute analysis | People, identity |
+| `video-v1` | Frame-by-frame video analysis | Video streams |
+
+## Choose a model
+
+Selecting the right model is the single biggest factor in result quality. Use the following guidance as a starting point:
+
+- **Start with `general-v2`** if you are not yet sure what your images contain. It covers a broad range of objects, scenes, and labels and works well as a catch-all first pass.
+- **Use `ocr-v1`** whenever your images contain printed or handwritten text — invoices, receipts, licence plates, street signs, or scanned documents.
+- **Use `face-v1`** when your workflow involves people and you need attributes such as approximate age range, emotion, or bounding-box coordinates for each face detected.
+- **Use `video-v1`** for any input longer than a single frame. It analyses video second-by-second and returns time-coded results you can map back to specific moments in the footage.
+
+You can also **combine models inside a pipeline** to get richer results from a single piece of media — for example, running `general-v2` followed by `ocr-v1` on the same image.
+
+## List available models
+
+Retrieve the full list of models available to your account at any time with a `GET` request to `/v1/models`:
+
+```bash
+curl https://api.smartvision.ai/v1/models \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+The response lists every available model along with its type and current status:
+
+```json
+{
+  "models": [
+    {"id": "general-v2", "name": "General V2", "type": "image", "status": "available"},
+    {"id": "ocr-v1",     "name": "OCR V1",     "type": "image", "status": "available"},
+    {"id": "face-v1",    "name": "Face V1",     "type": "image", "status": "available"},
+    {"id": "video-v1",   "name": "Video V1",    "type": "video", "status": "available"}
+  ]
+}
+```
+
+Only models with `"status": "available"` can be used in new analysis jobs or pipeline steps.
+
+## Model versioning
+
+Every model ID includes an explicit version suffix (for example, `general-v2` or `ocr-v1`). When SmartVision releases an improved model, it ships under a new version identifier rather than replacing the existing one. This means that referencing a specific model ID in your pipeline or API call always produces the same behaviour, regardless of future platform updates. When you are ready to adopt a newer version, update the model ID in your configuration deliberately and test the change before promoting it to production.
+
+<Note>
+  Custom model fine-tuning — training a model on your own labelled dataset to improve accuracy for domain-specific content — is available on **Enterprise plans**. Contact your account manager or visit the [Enterprise page](https://smartvision.ai/enterprise) to learn more.
+</Note>

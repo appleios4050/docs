@@ -1,0 +1,103 @@
+---
+title: "Manage SmartVision Environments for Dev and Prod"
+sidebarTitle: "Environments"
+description: "SmartVision supports separate environments per project so you can test safely before going live. Learn how to configure and switch between environments."
+---
+
+Environments let you build and validate your SmartVision integration without putting real production data or traffic at risk. By keeping development, staging, and production fully isolated — each with its own API keys, webhooks, and configuration — you can iterate confidently and promote changes only when they are ready.
+
+## Default environments
+
+Every SmartVision project comes pre-configured with three environments:
+
+<CardGroup cols={3}>
+  <Card title="Development" icon="code">
+    For local development and early-stage testing. Requests use `sv_test_` keys and are free of charge. Results are retained for 7 days.
+  </Card>
+  <Card title="Staging" icon="flask">
+    For pre-release validation. Mirrors production configuration so you can catch integration issues before they affect live users. Also uses `sv_test_` keys.
+  </Card>
+  <Card title="Production" icon="rocket">
+    For live traffic. Requests use `sv_live_` keys and count toward your monthly quota. Results are retained for 30 days by default.
+  </Card>
+</CardGroup>
+
+You cannot delete the three default environments, but you can rename them and add custom environments on paid plans.
+
+## Environment-scoped API keys
+
+Each environment has its own set of API keys, keeping credentials fully isolated across stages:
+
+- **Test keys** (prefix `sv_test_`) are used in Development and Staging. They are free and do **not** count against your monthly usage quota.
+- **Live keys** (prefix `sv_live_`) are used in Production. Requests made with these keys count toward your plan quota and appear in billing.
+
+Generate and manage environment keys at **Dashboard → Settings → API Keys**. The environment each key belongs to is displayed in the key list so you can identify them at a glance.
+
+## Switch environments
+
+### In the Dashboard
+
+Click the environment selector in the **top-right corner** of the Dashboard. Choose the target environment from the dropdown — all pages, metrics, and settings will update to reflect that environment.
+
+### Via the API
+
+To target a specific environment programmatically, use that environment's API key. SmartVision routes your request to the correct environment automatically based on the key prefix — no extra headers or parameters required.
+
+```bash
+# Development request
+curl -X POST https://api.smartvision.ai/v1/analyze \
+  -H "Authorization: Bearer sv_test_your_dev_key" \
+  -H "Content-Type: application/json" \
+  -d '{"source_url": "https://example.com/image.jpg"}'
+
+# Production request — swap only the key
+curl -X POST https://api.smartvision.ai/v1/analyze \
+  -H "Authorization: Bearer sv_live_your_prod_key" \
+  -H "Content-Type: application/json" \
+  -d '{"source_url": "https://example.com/image.jpg"}'
+```
+
+## Environment variables best practices
+
+Store your API keys in environment variables rather than hard-coding them. This keeps secrets out of your source code and makes it trivial to switch environments by changing a single variable.
+
+<CodeGroup>
+  ```bash Shell
+  export SMARTVISION_API_KEY=sv_test_your_dev_key
+  ```
+
+  ```python Python
+  import os
+  from smartvision import SmartVision
+
+  client = SmartVision(api_key=os.environ["SMARTVISION_API_KEY"])
+  ```
+
+  ```javascript Node.js
+  const { SmartVision } = require("smartvision");
+
+  const client = new SmartVision({ apiKey: process.env.SMARTVISION_API_KEY });
+  ```
+</CodeGroup>
+
+Use a `.env` file locally (loaded by a library such as `python-dotenv` or `dotenv`) and inject secrets via your CI/CD platform's secret store in deployed environments.
+
+<Warning>
+  Never commit production API keys to version control — not even in private repositories. If a live key is accidentally exposed, revoke it immediately from **Dashboard → Settings → API Keys** and issue a replacement.
+</Warning>
+
+## Promote to production
+
+When your integration is ready to go live, follow this three-step promotion flow to minimise risk:
+
+<Steps>
+  <Step title="Test in Development">
+    Run your full integration test suite against the Development environment using `sv_test_` keys. Confirm that all analysis jobs complete successfully and that your application handles error responses correctly.
+  </Step>
+  <Step title="Validate in Staging">
+    Deploy your changes to a staging instance of your application and point it at the Staging environment. Run end-to-end tests that mirror real production scenarios, including webhook handling and any retry logic.
+  </Step>
+  <Step title="Switch to Production">
+    Once staging validation passes, update your production environment variable to your `sv_live_` key and deploy. Monitor the **Dashboard → Usage** and **Dashboard → Webhooks** pages for the first few minutes to confirm everything is operating as expected.
+  </Step>
+</Steps>

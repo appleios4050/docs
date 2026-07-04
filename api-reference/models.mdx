@@ -1,0 +1,97 @@
+---
+title: "Models API: List Available SmartVision AI Models"
+sidebarTitle: "Models"
+description: "GET /v1/models returns all AI models available in your SmartVision account, including their IDs, supported media types, and current availability status."
+---
+
+The SmartVision platform ships with a growing library of AI models, each tuned for a specific type of visual analysis. Before you submit an analysis job, call `GET /v1/models` to discover which models are currently available in your account, what media types they support, and whether they are online. The `id` field in each returned model is the value you pass as the `model` parameter when calling `POST /v1/analyze`.
+
+## Endpoint
+
+```text
+GET https://api.smartvision.ai/v1/models
+```
+
+This endpoint requires no request body and accepts no query parameters.
+
+## Example Request
+
+```bash
+curl https://api.smartvision.ai/v1/models \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+## Response
+
+A successful request returns `200 OK` with a JSON object containing a `models` array. Each element in the array represents one available model.
+
+<ResponseField name="models" type="object[]">
+  Array of model objects available in your account.
+
+  <Expandable title="model object fields">
+    <ResponseField name="id" type="string">
+      The model identifier. Pass this value as the `model` field when submitting an analysis job to `POST /v1/analyze`.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Human-readable display name for the model.
+    </ResponseField>
+
+    <ResponseField name="type" type="string">
+      The media type the model operates on. Either `image` or `video`.
+    </ResponseField>
+
+    <ResponseField name="status" type="string">
+      Current availability of the model. Either `available` or `unavailable`. Only submit jobs to models with status `available`.
+    </ResponseField>
+
+    <ResponseField name="description" type="string">
+      A short description of what the model detects or extracts.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Response
+
+```json
+{
+  "models": [
+    {
+      "id": "general-v2",
+      "name": "General Vision v2",
+      "type": "image",
+      "status": "available",
+      "description": "Detects objects, scenes, labels, text, faces, and dominant colors in images."
+    },
+    {
+      "id": "ocr-v1",
+      "name": "OCR v1",
+      "type": "image",
+      "status": "available",
+      "description": "Optimized optical character recognition for dense text extraction from images."
+    },
+    {
+      "id": "face-v1",
+      "name": "Face Analysis v1",
+      "type": "image",
+      "status": "available",
+      "description": "Detects faces and returns bounding boxes along with attribute predictions."
+    },
+    {
+      "id": "video-v1",
+      "name": "Video Intelligence v1",
+      "type": "video",
+      "status": "available",
+      "description": "Frame-by-frame object detection, scene labeling, and activity recognition for video files."
+    }
+  ]
+}
+```
+
+<Warning>
+  If you submit a job referencing a model with `status: "unavailable"`, the API returns a `422` response with error code `model_unavailable`. Always check model status at runtime if your application cannot tolerate job failures.
+</Warning>
+
+<Tip>
+  Cache the response from `GET /v1/models` for a short period (for example, 5 minutes) rather than calling it before every analysis job. Model availability changes infrequently, and caching reduces unnecessary API calls against your rate limit.
+</Tip>

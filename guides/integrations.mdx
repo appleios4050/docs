@@ -1,0 +1,137 @@
+---
+title: "Integrate SmartVision with Your Stack"
+sidebarTitle: "Integrations"
+description: "Connect SmartVision to your existing tools and infrastructure. Explore integrations with AWS S3, Google Cloud Storage, Zapier, and REST API clients."
+---
+
+SmartVision is built around a standard REST API, so it fits into virtually any technology stack without requiring a dedicated SDK or proprietary connector. Whether you prefer to trigger analysis from a cloud storage bucket, wire up a no-code automation, or call the API directly from your own application code, the same underlying endpoints power every path. The sections below walk through the most common integration patterns and how to get each one running quickly.
+
+<CardGroup cols={2}>
+  <Card title="AWS S3" icon="aws">
+    Automatically trigger image and video analysis whenever a new file lands in an S3 bucket. No polling or manual uploads required.
+  </Card>
+  <Card title="Google Cloud Storage" icon="google">
+    Watch a GCS bucket for new uploads and kick off SmartVision analysis jobs in real time using bucket event notifications.
+  </Card>
+  <Card title="Zapier" icon="bolt">
+    Build no-code automations that connect SmartVision to hundreds of other apps — send results to Slack, log them in Sheets, or trigger workflows without writing a line of code.
+  </Card>
+  <Card title="REST API" icon="code">
+    Integrate SmartVision directly from any language using standard HTTP. Use the official Python SDK or call the API with any HTTP client.
+  </Card>
+</CardGroup>
+
+## AWS S3 Integration
+
+Set up a bucket watch so that every new file uploaded to your S3 bucket automatically triggers a SmartVision analysis job.
+
+<Steps>
+  <Step title="Open the S3 integration settings">
+    In the SmartVision Dashboard, navigate to your **Project → Integrations → AWS S3** and click **Connect**.
+  </Step>
+
+  <Step title="Enter your bucket name and region">
+    Provide the name of the S3 bucket you want SmartVision to watch and select the AWS region where the bucket is hosted. SmartVision uses this information to configure the event subscription on your behalf.
+  </Step>
+
+  <Step title="Configure IAM permissions">
+    SmartVision needs read access to your bucket in order to fetch files for analysis. Attach a policy to your IAM role or user that grants the following permissions on the target bucket:
+
+    ```json
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Action": [
+            "s3:GetObject",
+            "s3:ListBucket",
+            "s3:GetBucketNotification",
+            "s3:PutBucketNotification"
+          ],
+          "Resource": [
+            "arn:aws:s3:::your-bucket-name",
+            "arn:aws:s3:::your-bucket-name/*"
+          ]
+        }
+      ]
+    }
+    ```
+
+    Replace `your-bucket-name` with your actual bucket name. Enter the IAM role ARN or access key credentials in the Dashboard form.
+  </Step>
+
+  <Step title="Enable the integration">
+    Click **Enable** to activate the integration. From this point forward, any new object uploaded to the bucket automatically triggers a SmartVision analysis job using the model and features configured for your project. Results are available via the standard `GET /v1/results/{id}` endpoint and through any webhooks you have set up.
+  </Step>
+</Steps>
+
+## Google Cloud Storage
+
+Connect a GCS bucket to SmartVision using Pub/Sub notifications so new uploads trigger analysis automatically.
+
+<Steps>
+  <Step title="Open the GCS integration settings">
+    Go to **Project → Integrations → Google Cloud Storage** in the SmartVision Dashboard and click **Connect**.
+  </Step>
+
+  <Step title="Enter your bucket name and project ID">
+    Provide the GCS bucket name and the Google Cloud project ID that owns it. SmartVision will create a Pub/Sub subscription to listen for object-creation events in that bucket.
+  </Step>
+
+  <Step title="Grant service account access">
+    SmartVision provides a Google service account email during setup. Add this service account to your GCS bucket with the **Storage Object Viewer** (`roles/storage.objectViewer`) role so it can read new files. You can do this from the **GCS Console → Bucket → Permissions** panel or via the `gcloud` CLI:
+
+    ```bash
+    gsutil iam ch \
+      serviceAccount:smartvision-ingest@smartvision-prod.iam.gserviceaccount.com:roles/storage.objectViewer \
+      gs://your-bucket-name
+    ```
+  </Step>
+
+  <Step title="Enable the integration">
+    Click **Enable**. SmartVision automatically configures the Pub/Sub notification on your bucket. New objects uploaded to the bucket now trigger analysis jobs immediately.
+  </Step>
+</Steps>
+
+## Zapier
+
+The SmartVision Zapier app lets you connect SmartVision to thousands of other services without writing any code. Use it to build automations like:
+
+- Analyze images uploaded to Google Drive or Dropbox, then log results in a Google Sheet
+- Send a Slack message when SmartVision detects specific labels in an uploaded image
+- Create a Notion database entry for every completed video analysis
+
+To get started, visit [zapier.com/apps/smartvision](https://zapier.com/apps/smartvision) and connect your SmartVision account using your API key. Once connected, SmartVision appears as both a **Trigger** (for analysis completed events) and an **Action** (to submit new analysis jobs) in the Zap editor.
+
+## REST API clients
+
+If you prefer to call SmartVision directly from application code, the [API Reference](/api-reference/overview) documents every endpoint with full request and response schemas. You can use any HTTP client in any language.
+
+For Python projects, install the official SmartVision SDK with pip:
+
+```bash
+pip install smartvision
+```
+
+Then authenticate with your API key and start analyzing images:
+
+```python Python
+from smartvision import SmartVision
+
+client = SmartVision(api_key="sv_live_your_key")
+
+result = client.analyze(
+    image_url="https://example.com/photo.jpg",
+    model="general-v2"
+)
+
+print(result.labels)
+# [{"name": "outdoor", "confidence": 0.98}, {"name": "urban", "confidence": 0.94}]
+```
+
+The SDK handles authentication, request retries, and response parsing automatically. All methods map directly to the underlying REST endpoints, so everything you see in the API Reference is also available through the SDK.
+
+<Note>
+  AWS S3, Google Cloud Storage, Zapier, and the REST API are just the most common starting points. SmartVision also supports integrations with Slack, Notion, Airtable, and more. Browse the full catalog in your **Dashboard → Integrations** tab and enable any integration directly from there.
+</Note>

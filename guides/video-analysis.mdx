@@ -1,0 +1,157 @@
+---
+title: "Analyze Video Files with SmartVision AI"
+sidebarTitle: "Video Analysis"
+description: "Submit video files to SmartVision for frame-by-frame AI analysis. Learn how to configure sampling rates, retrieve timeline results, and use the video-v1 model."
+---
+
+SmartVision's video analysis pipeline applies the same AI models used for images to every sampled frame of your video, producing a timestamped timeline of detected objects, labels, and events. Rather than processing each frame yourself, you submit a single request with your video URL and preferred sampling interval, then retrieve a structured result once processing is complete. This makes it straightforward to build features like content moderation, scene indexing, or highlight detection on top of any video source.
+
+## Submit a video
+
+<Steps>
+  <Step title="Prepare your video URL or upload">
+    Make your video file accessible via a publicly reachable HTTPS URL before submitting a request. SmartVision fetches the file directly from that URL, so the link must be valid for the duration of the job. Supported container formats are **MP4**, **MOV**, and **AVI**. If your file is in a different format, convert it to MP4 before submitting for the broadest compatibility.
+  </Step>
+
+  <Step title="Submit the analysis request">
+    Send a POST request to `/v1/analyze` with the `video_url`, the `video-v1` model, and your preferred `frame_interval` (in frames). A lower interval samples more frames and increases both accuracy and processing time.
+
+    ```bash
+    curl -X POST https://api.smartvision.ai/v1/analyze \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "video_url": "https://example.com/video.mp4",
+        "model": "video-v1",
+        "options": {
+          "frame_interval": 30,
+          "features": ["objects", "labels"]
+        }
+      }'
+    ```
+
+    The API immediately returns a job object with a status of `processing`:
+
+    ```json
+    {
+      "id": "res_09jk2pl7n8s0t1u2",
+      "status": "processing",
+      "created_at": "2024-06-01T14:00:00Z"
+    }
+    ```
+
+    Save the `id` — you will use it to poll for the final result.
+  </Step>
+
+  <Step title="Poll for status">
+    Video jobs take longer than image jobs. Poll the results endpoint periodically until the `status` field returns `completed` or `failed`. A reasonable polling interval is every 10–30 seconds for typical video lengths.
+
+    ```bash
+    curl https://api.smartvision.ai/v1/results/res_09jk2pl7n8s0t1u2 \
+      -H "Authorization: Bearer YOUR_API_KEY"
+    ```
+
+    While the job is still running, you will see:
+
+    ```json
+    {
+      "id": "res_09jk2pl7n8s0t1u2",
+      "status": "processing",
+      "progress": 0.42
+    }
+    ```
+
+    The optional `progress` field (0.0–1.0) lets you display a progress indicator. Once `status` is `completed`, the full `results` object is present in the response. For a push-based alternative to polling, configure a [webhook](/guides/webhooks) to receive a notification the moment processing finishes.
+  </Step>
+
+  <Step title="Read timeline results">
+    The completed response contains a `frames` array. Each entry represents one sampled frame and includes the frame's timestamp plus the analysis results for that frame. Iterate over the array to build a full content timeline for your video.
+  </Step>
+</Steps>
+
+## Video request example
+
+Here is a complete request showing all commonly used options:
+
+```bash
+curl -X POST https://api.smartvision.ai/v1/analyze \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "video_url": "https://example.com/video.mp4",
+    "model": "video-v1",
+    "options": {
+      "frame_interval": 30,
+      "features": ["objects", "labels"]
+    }
+  }'
+```
+
+`frame_interval` is expressed in frames, not seconds. At 30 fps, a `frame_interval` of 30 samples one frame per second. Reduce this value to increase sampling density at the cost of longer processing times.
+
+## Video result structure
+
+A completed video result contains a top-level `frames` array. Each element in the array corresponds to one sampled frame and carries a `timestamp_ms` value (milliseconds from the start of the video) alongside per-feature result arrays.
+
+```json
+{
+  "id": "res_09jk2pl7n8s0t1u2",
+  "status": "completed",
+  "model": "video-v1",
+  "created_at": "2024-06-01T14:00:00Z",
+  "completed_at": "2024-06-01T14:03:47Z",
+  "results": {
+    "frames": [
+      {
+        "timestamp_ms": 0,
+        "frame_number": 1,
+        "objects": [
+          { "name": "person", "confidence": 0.96, "bounding_box": { "x": 100, "y": 50, "width": 120, "height": 280 } },
+          { "name": "bicycle", "confidence": 0.89, "bounding_box": { "x": 90, "y": 220, "width": 150, "height": 130 } }
+        ],
+        "labels": [
+          { "name": "outdoor", "confidence": 0.98 },
+          { "name": "sports", "confidence": 0.84 }
+        ]
+      },
+      {
+        "timestamp_ms": 1000,
+        "frame_number": 31,
+        "objects": [
+          { "name": "person", "confidence": 0.95, "bounding_box": { "x": 145, "y": 52, "width": 118, "height": 275 } }
+        ],
+        "labels": [
+          { "name": "outdoor", "confidence": 0.97 },
+          { "name": "motion", "confidence": 0.76 }
+        ]
+      }
+    ],
+    "summary": {
+      "total_frames_sampled": 180,
+      "duration_ms": 60000,
+      "top_labels": ["outdoor", "person", "sports"]
+    }
+  }
+}
+```
+
+The `summary` block gives you a high-level view across the entire video — useful for quick content classification without iterating over every frame.
+
+## Supported formats and limits
+
+| Property | Value |
+|---|---|
+| Supported formats | MP4, MOV, AVI |
+| Maximum file size | 2 GB |
+| Maximum duration | 60 minutes |
+| Maximum sampling rate | 30 fps (one frame per frame at `frame_interval: 1`) |
+| Minimum `frame_interval` | 1 (every frame) |
+| Default `frame_interval` | 30 |
+
+<Note>
+  Video analysis is fully asynchronous. Depending on file size, duration, and the sampling interval you choose, processing can take anywhere from under a minute to several minutes. Build your integration to handle this delay gracefully — use the `progress` field when polling, or configure a webhook to avoid polling altogether.
+</Note>
+
+## Webhooks for video
+
+Because video jobs run asynchronously, webhooks are the most efficient way to know when processing is complete. Instead of polling `/v1/results/{id}` on a timer, configure a webhook endpoint to receive an `analysis.completed` event the moment your video finishes processing. See the [Webhooks guide](/guides/webhooks) for step-by-step setup instructions, payload details, and signature verification.

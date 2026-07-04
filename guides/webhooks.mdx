@@ -1,0 +1,176 @@
+---
+title: "Receive SmartVision Results via Webhooks"
+sidebarTitle: "Webhooks"
+description: "Configure SmartVision webhooks to push analysis results to your server automatically. Learn setup, payload format, retries, and signature verification."
+---
+
+Instead of repeatedly calling `GET /v1/results/{id}` to check whether a job is done, you can register a webhook URL and let SmartVision push results to your server the moment processing finishes. Webhooks reduce latency, eliminate unnecessary polling traffic, and make it much easier to build reactive, event-driven workflows. This guide covers everything from creating your first webhook to verifying that incoming payloads are genuinely from SmartVision.
+
+## Create a webhook
+
+<Steps>
+  <Step title="Create a webhook in the Dashboard">
+    Navigate to your **Project → Webhooks → New Webhook** in the SmartVision Dashboard. Enter the endpoint URL you want SmartVision to call, then select the events you want to subscribe to. Save the webhook — SmartVision displays a signing secret you should copy immediately, as it is only shown once.
+  </Step>
+
+  <Step title="Or create a webhook via the API">
+    You can also register webhooks programmatically using `POST /v1/webhooks`. Supply the destination `url` and an array of `events` to subscribe to.
+
+    ```bash
+    curl -X POST https://api.smartvision.ai/v1/webhooks \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "url": "https://your-server.com/smartvision-webhook",
+        "events": ["analysis.completed", "analysis.failed"]
+      }'
+    ```
+
+    The response includes the new webhook's `id` and its `signing_secret`. Store the signing secret securely — you will use it to verify incoming payloads.
+
+    ```json
+    {
+      "id": "wh_03ab7cd9ef0gh1ij",
+      "url": "https://your-server.com/smartvision-webhook",
+      "events": ["analysis.completed", "analysis.failed"],
+      "signing_secret": "whsec_k3y9r2m5p8...",
+      "created_at": "2024-06-01T12:00:00Z"
+    }
+    ```
+  </Step>
+
+  <Step title="Respond with 200 OK from your endpoint">
+    When SmartVision sends a webhook request, your server must respond with an HTTP `200 OK` within **5 seconds**. Any non-2xx status code, a timeout, or a connection error tells SmartVision the delivery failed and triggers the retry schedule. Keep your webhook handler fast — offload heavy processing to a background queue and return `200` immediately upon receipt.
+  </Step>
+</Steps>
+
+## Webhook events
+
+Subscribe to one or more of the following events when creating a webhook. You can update subscriptions at any time via the Dashboard or by recreating the webhook.
+
+| Event | Description |
+|---|---|
+| `analysis.completed` | An analysis job finished successfully and results are available |
+| `analysis.failed` | An analysis job encountered an error and could not complete |
+| `pipeline.triggered` | A pipeline was triggered, either by API push, schedule, or bucket watch |
+
+## Webhook payload
+
+Every webhook delivery is an HTTP POST request with a JSON body in the following format:
+
+```json
+{
+  "event": "analysis.completed",
+  "timestamp": "2024-06-01T12:05:00Z",
+  "data": {
+    "id": "res_01hx8mq3z4r5v6w7",
+    "status": "completed",
+    "model": "general-v2",
+    "results": {
+      "objects": [
+        { "name": "cat", "confidence": 0.97, "bounding_box": { "x": 80, "y": 60, "width": 200, "height": 180 } }
+      ],
+      "labels": [
+        { "name": "animal", "confidence": 0.99 },
+        { "name": "indoor", "confidence": 0.91 }
+      ]
+    }
+  }
+}
+```
+
+The `data` object mirrors the full result you would receive from `GET /v1/results/{id}`, so you can process it directly from the webhook payload without making an additional API call.
+
+## Verify webhook signatures
+
+SmartVision signs every webhook request with your webhook's `signing_secret` using **HMAC-SHA256**. The signature is sent in the `sv-signature` header. Always verify this signature before processing the payload to ensure the request genuinely originated from SmartVision.
+
+The signature is computed as:
+
+```
+HMAC-SHA256(signing_secret, timestamp + "." + raw_request_body)
+```
+
+The `sv-timestamp` header contains the Unix timestamp used in the signature. Check that this timestamp is within a few minutes of your server's current time to defend against replay attacks.
+
+<CodeGroup>
+  ```python Python
+  import hmac
+  import hashlib
+  import time
+
+  def verify_smartvision_signature(payload_body: bytes, sv_signature: str, sv_timestamp: str, signing_secret: str) -> bool:
+      # Reject requests older than 5 minutes
+      if abs(time.time() - int(sv_timestamp)) > 300:
+          return False
+
+      # Reconstruct the signed string
+      signed_string = f"{sv_timestamp}.{payload_body.decode('utf-8')}"
+
+      # Compute expected signature
+      expected = hmac.new(
+          signing_secret.encode("utf-8"),
+          signed_string.encode("utf-8"),
+          hashlib.sha256
+      ).hexdigest()
+
+      return hmac.compare_digest(expected, sv_signature)
+  ```
+
+  ```javascript Node.js
+  const crypto = require("crypto");
+
+  function verifySmartVisionSignature(payloadBody, svSignature, svTimestamp, signingSecret) {
+    // Reject requests older than 5 minutes
+    const now = Math.floor(Date.now() / 1000);
+    if (Math.abs(now - parseInt(svTimestamp, 10)) > 300) {
+      return false;
+    }
+
+    // Reconstruct the signed string
+    const signedString = `${svTimestamp}.${payloadBody}`;
+
+    // Compute expected signature
+    const expected = crypto
+      .createHmac("sha256", signingSecret)
+      .update(signedString)
+      .digest("hex");
+
+    return crypto.timingSafeEqual(
+      Buffer.from(expected),
+      Buffer.from(svSignature)
+    );
+  }
+  ```
+</CodeGroup>
+
+Use a constant-time comparison function (`hmac.compare_digest` in Python, `crypto.timingSafeEqual` in Node.js) to prevent timing attacks.
+
+## Retries
+
+If your endpoint does not return a `2xx` response within 5 seconds, SmartVision marks the delivery as failed and retries automatically using exponential backoff. The retry schedule is:
+
+| Attempt | Delay |
+|---|---|
+| 1st retry | 30 seconds |
+| 2nd retry | 2 minutes |
+| 3rd retry | 10 minutes |
+| 4th retry | 30 minutes |
+| 5th retry | 2 hours |
+
+After 5 failed retries, SmartVision stops attempting delivery for that event. You can view delivery history and manually replay failed events from the **Dashboard → Webhooks** page.
+
+## Delete a webhook
+
+Remove a webhook at any time by sending a DELETE request with the webhook's `id`:
+
+```bash
+curl -X DELETE https://api.smartvision.ai/v1/webhooks/wh_03ab7cd9ef0gh1ij \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+A successful deletion returns HTTP `204 No Content` with an empty body. SmartVision stops sending events to that URL immediately.
+
+<Warning>
+  Always verify the `sv-signature` header in production before processing any webhook payload. Skipping signature verification exposes your endpoint to spoofed requests that could trigger unintended actions in your application.
+</Warning>

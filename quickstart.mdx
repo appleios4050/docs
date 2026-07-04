@@ -1,47 +1,74 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Get Started with SmartVision in 5 Minutes"
+sidebarTitle: "Quickstart"
+description: "Learn how to send your first image analysis request to SmartVision and receive structured AI results in under 5 minutes."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+This guide walks you through everything you need to make your first SmartVision API call — from creating an account to reading the structured JSON response. By the end, you'll have a working request you can adapt to any image and any feature set your project requires.
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+<Note>
+  Before you begin, make sure you have the following:
 
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+  - A **SmartVision account** — sign up for free at [app.smartvision.ai/signup](https://app.smartvision.ai/signup)
+  - An **API key** — created in your account dashboard (covered in Step 2 below)
+  - A terminal or API client (such as cURL, Postman, or Insomnia) to make HTTP requests
+</Note>
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
-
-    ```bash
-    npm install your-package
-    ```
+  <Step title="Create your account">
+    Visit [app.smartvision.ai/signup](https://app.smartvision.ai/signup) and complete the registration form. Your account is activated immediately and includes a free tier with enough credits to explore the platform. No credit card is required at sign-up.
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
 
-    ```bash
-    your-cli init
-    ```
+  <Step title="Get your API key">
+    Once you're signed in, navigate to **Settings → API Keys** and click **Create Key**. Give your key a recognizable name — for example, `quickstart-key` — then click **Confirm**.
+
+    Copy the key that appears and store it somewhere secure such as a password manager or environment variable. The full key value is displayed only once.
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+
+  <Step title="Send your first request">
+    With your API key in hand, run the following cURL command in your terminal. Replace `YOUR_API_KEY` with the key you just copied.
 
     ```bash
-    your-cli start
+    curl -X POST https://api.smartvision.ai/v1/analyze \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "image_url": "https://example.com/photo.jpg",
+        "model": "general-v2",
+        "features": ["objects", "labels", "text"]
+      }'
     ```
+
+    This request tells SmartVision to analyze the image at the given URL using the `general-v2` model and to extract objects, labels, and any text found in the image.
+  </Step>
+
+  <Step title="Read the results">
+    SmartVision responds with a JSON object containing the analysis results. A successful response looks like this:
+
+    ```json
+    {
+      "id": "res_01hx8mq3z4r5v6w7",
+      "status": "completed",
+      "model": "general-v2",
+      "results": {
+        "objects": [
+          {
+            "label": "car",
+            "confidence": 0.97,
+            "bbox": [10, 20, 200, 150]
+          }
+        ],
+        "labels": ["outdoor", "vehicle", "street"],
+        "text": []
+      },
+      "created_at": "2024-06-01T12:00:00Z"
+    }
+    ```
+
+    The `id` field uniquely identifies this result. You can retrieve it later with `GET /v1/results/{id}`. The `results` object contains one key per requested feature — `objects` (with labels, confidence scores, and bounding boxes), `labels` (scene-level tags), and `text` (any OCR output).
   </Step>
 </Steps>
 
 <Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
-
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
+  You've just scratched the surface. SmartVision offers a growing library of specialized models — from document parsing to defect detection — and supports multi-step pipelines that chain models together. Explore available models with `GET /v1/models` and check out the [guides](/guides) section to build more powerful workflows.
 </Tip>

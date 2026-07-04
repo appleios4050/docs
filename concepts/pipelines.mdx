@@ -1,0 +1,58 @@
+---
+title: "Pipelines: Automate Your Visual Intelligence Workflow"
+sidebarTitle: "Pipelines"
+description: "SmartVision pipelines chain together models and actions to automate end-to-end visual intelligence workflows triggered by new media."
+---
+
+A **pipeline** is a reusable, automated workflow that processes visual media from the moment it arrives to the moment results are delivered. Instead of wiring together API calls in your own code, you define the logic once inside SmartVision — which models to run, in what order, and what to do with the output — and let the platform execute it every time new media appears. Pipelines are the fastest way to go from a one-off integration to a production-grade, scalable system.
+
+## Pipeline anatomy
+
+Every pipeline is composed of three layers:
+
+- **Trigger** — the event that starts a pipeline run. A trigger fires when new media is pushed to the API, when a scheduled batch window opens, or when a file lands in a connected cloud storage bucket.
+- **Steps** — one or more model invocations that run in sequence. Each step receives the original media (and optionally the output of earlier steps) and adds its results to the job payload.
+- **Actions** — what happens after all steps complete. Actions can deliver results to a webhook endpoint, write them to persistent storage, or apply a transform or filter before forwarding.
+
+## Create a pipeline
+
+<Steps>
+  <Step title="Open your project dashboard">
+    Log in to the SmartVision Dashboard, select your project from the Projects page, and open the project overview.
+  </Step>
+  <Step title="Navigate to Pipelines">
+    Click **Pipelines** in the project sidebar, then click **New Pipeline**.
+  </Step>
+  <Step title="Add a trigger">
+    Choose how the pipeline starts. Select **On new image** (or **On new video**) to fire every time media is pushed to the pipeline's dedicated endpoint.
+  </Step>
+  <Step title="Add model steps">
+    Click **Add Step** and choose a model — for example, `general-v2` for broad object detection. Add a second step with `ocr-v1` if you also want to extract any text present in the image. Steps run in the order you define them.
+  </Step>
+  <Step title="Add an action">
+    Click **Add Action** and select **Send Webhook**. Enter the URL of your server endpoint — SmartVision will `POST` the full result payload to that URL as soon as all steps complete.
+  </Step>
+  <Step title="Activate the pipeline">
+    Review your configuration, then click **Activate**. The pipeline is now live and will process media as soon as its trigger condition is met.
+  </Step>
+</Steps>
+
+## Pipeline triggers
+
+Choose the trigger that best matches how media enters your system:
+
+- **API push** — media is submitted directly to the pipeline endpoint via a `POST` request, giving you immediate, programmatic control over when a run starts.
+- **Scheduled batch** — the pipeline wakes on a cron-style schedule and processes a queue of pending media, ideal for overnight or off-peak workloads.
+- **Bucket watch** — SmartVision monitors a connected Amazon S3 or Google Cloud Storage bucket and starts a run automatically whenever a new file is detected.
+
+## Pipeline actions
+
+Once all model steps have completed, one or more actions deliver or transform the results:
+
+- **Webhook delivery** — `POST` the full structured result JSON to any HTTPS endpoint you control, enabling real-time integration with your application or downstream services.
+- **Result storage** — persist results to SmartVision's managed result store, where you can query and retrieve them via the API or browse them in the dashboard.
+- **Transform / filter** — apply JSONPath-based filters or field mappings to reshape the result payload before it is delivered, reducing noise and simplifying consumption on the receiving end.
+
+<Tip>
+  Combine multiple models in a single pipeline to unlock richer, layered insights from one piece of media. For example, chain `general-v2` → `ocr-v1` → `face-v1` to detect objects, extract text, and identify people in a single automated pass — without writing any orchestration code yourself.
+</Tip>
