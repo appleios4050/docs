@@ -1,5 +1,5 @@
 ---
-title: "Integrate SmartVision with Your Stack"
+title: "Integrate SmartVision with Your Existing Tech Stack"
 sidebarTitle: "Integrations"
 description: "Connect SmartVision to your existing tools and infrastructure. Explore integrations with AWS S3, Google Cloud Storage, Zapier, and REST API clients."
 ---
@@ -84,7 +84,7 @@ Connect a GCS bucket to SmartVision using Pub/Sub notifications so new uploads t
 
     ```bash
     gsutil iam ch \
-      serviceAccount:smartvision-ingest@smartvision-prod.iam.gserviceaccount.com:roles/storage.objectViewer \
+      serviceAccount:YOUR_SMARTVISION_SERVICE_ACCOUNT_EMAIL:roles/storage.objectViewer \
       gs://your-bucket-name
     ```
   </Step>

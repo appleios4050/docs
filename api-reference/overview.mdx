@@ -1,7 +1,7 @@
 ---
-title: "SmartVision REST API Reference Overview"
+title: "SmartVision REST API Reference: Overview and Concepts"
 sidebarTitle: "Overview"
-description: "The SmartVision REST API lets you submit images and video for AI analysis, manage projects, and configure webhooks. Base URL, versioning, and rate limits explained."
+description: "Explore the SmartVision REST API: base URL, versioning, authentication, rate limits, and request and response format — all you need to get started."
 ---
 
 The SmartVision REST API gives you programmatic access to the full SmartVision platform. You can submit images and video for AI-powered analysis, manage projects that organize your work, query available models, and register webhooks to receive results asynchronously — all over standard HTTPS using JSON request and response bodies.
@@ -50,7 +50,8 @@ Every response from the SmartVision API is JSON. Successful responses return the
 {
   "error": {
     "code": "validation_error",
-    "message": "The 'model' field is required."
+    "message": "The 'model' field is required.",
+    "request_id": "req_01hx8mq3z4r5v6w7"
   }
 }
 ```

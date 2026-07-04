@@ -1,7 +1,7 @@
 ---
-title: "Analyze Video Files with SmartVision AI"
+title: "Submit and Analyze Video Files with SmartVision AI"
 sidebarTitle: "Video Analysis"
-description: "Submit video files to SmartVision for frame-by-frame AI analysis. Learn how to configure sampling rates, retrieve timeline results, and use the video-v1 model."
+description: "Submit video files to SmartVision for frame-by-frame AI analysis. Configure sampling rates, retrieve timeline results, and use the video-v1 model."
 ---
 
 SmartVision's video analysis pipeline applies the same AI models used for images to every sampled frame of your video, producing a timestamped timeline of detected objects, labels, and events. Rather than processing each frame yourself, you submit a single request with your video URL and preferred sampling interval, then retrieve a structured result once processing is complete. This makes it straightforward to build features like content moderation, scene indexing, or highlight detection on top of any video source.
@@ -23,9 +23,9 @@ SmartVision's video analysis pipeline applies the same AI models used for images
       -d '{
         "video_url": "https://example.com/video.mp4",
         "model": "video-v1",
+        "features": ["objects", "labels"],
         "options": {
-          "frame_interval": 30,
-          "features": ["objects", "labels"]
+          "frame_interval": 30
         }
       }'
     ```
@@ -80,9 +80,9 @@ curl -X POST https://api.smartvision.ai/v1/analyze \
   -d '{
     "video_url": "https://example.com/video.mp4",
     "model": "video-v1",
+    "features": ["objects", "labels"],
     "options": {
-      "frame_interval": 30,
-      "features": ["objects", "labels"]
+      "frame_interval": 30
     }
   }'
 ```

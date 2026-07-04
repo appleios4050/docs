@@ -13,16 +13,16 @@ At its core, SmartVision operates on a simple loop: you **analyze**, you **retri
 You send an image or video clip to the `/v1/analyze` endpoint. SmartVision routes the media through one or more AI models — detecting objects, reading text, classifying scenes, or running your own custom model — and stores the structured output. You then retrieve results synchronously in the API response, poll `/v1/results/{id}` for longer jobs, or receive a webhook notification the moment processing finishes. Those structured results slot directly into your database, dashboard, or downstream automation.
 
 <CardGroup cols={2}>
-  <Card title="Image Analysis" icon="image">
+  <Card title="Image Analysis" icon="image" href="/guides/image-analysis">
     Detect objects, classify scenes, extract text, and identify faces or landmarks in any image using state-of-the-art vision models.
   </Card>
-  <Card title="Video Analysis" icon="film">
+  <Card title="Video Analysis" icon="film" href="/guides/video-analysis">
     Process video frame-by-frame or across temporal windows to track objects, detect events, and generate timestamped annotations.
   </Card>
-  <Card title="Custom Models" icon="brain">
+  <Card title="Custom Models" icon="brain" href="/concepts/models">
     Bring your own fine-tuned models or train new ones inside SmartVision to recognize domain-specific objects, defects, or categories.
   </Card>
-  <Card title="Webhooks" icon="webhook">
+  <Card title="Webhooks" icon="webhook" href="/guides/webhooks">
     Register a webhook endpoint to receive real-time push notifications as soon as analysis results are ready — no polling required.
   </Card>
 </CardGroup>
